@@ -14,16 +14,21 @@ jobs:
     timeout-minutes: 358
 
     steps:
-      - name: Install FFmpeg & Streamlink
+      - name: Install FFmpeg, Streamlink & yt-dlp
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq software-properties-common || true
           (sudo add-apt-repository ppa:ubuntuhandbook1/ffmpeg9 -y && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) || sudo apt-get install -y -qq ffmpeg
-          python3 -m pip install -q --upgrade streamlink || python3 -m pip install --break-system-packages -q --upgrade streamlink
+          python3 -m pip install -q --upgrade streamlink "yt-dlp[default]" || python3 -m pip install --break-system-packages -q --upgrade streamlink "yt-dlp[default]"
           ffmpeg -version | head -n 1
+          yt-dlp --version
 
       - name: Live Stream
         env:
           FFMPEG_CMD: ${{ inputs.ffmpegcom }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s\n' "$YT_COOKIES" > /tmp/cookies.txt
+          fi
           bash -o pipefail -c "$FFMPEG_CMD"
