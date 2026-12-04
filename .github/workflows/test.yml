@@ -4,15 +4,26 @@ on:
   workflow_dispatch:
     inputs:
       ffmpegcom:
-        description: 'Command ffmpeg'
+        description: 'Command ffmpeg / streamlink (1 baris)'
         required: true
+        type: string
 
 jobs:
   live-streaming:
     runs-on: ubuntu-latest
+    timeout-minutes: 358
 
     steps:
-      - name: install ffmpeg
-        run: sudo add-apt-repository ppa:ubuntuhandbook1/ffmpeg9 -y > /dev/null;sudo apt update -qq > /dev/null;sudo apt install ffmpeg -y -qq > /dev/null
-      - name: live stream
-        run: ${{ github.event.inputs.ffmpegcom }}
+      - name: Install FFmpeg & Streamlink
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq software-properties-common || true
+          (sudo add-apt-repository ppa:ubuntuhandbook1/ffmpeg9 -y && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) || sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q --upgrade streamlink || python3 -m pip install --break-system-packages -q --upgrade streamlink
+          ffmpeg -version | head -n 1
+
+      - name: Live Stream
+        env:
+          FFMPEG_CMD: ${{ inputs.ffmpegcom }}
+        run: |
+          bash -o pipefail -c "$FFMPEG_CMD"
